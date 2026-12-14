@@ -1,0 +1,36 @@
+name: Deploy to Production
+
+# CD：main への push 時のみ実行（PR 作成時は実行しない）
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types:
+      - completed
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # CI が成功した場合のみデプロイを実行
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # サーバー情報は Secrets / Variables から参照（平文で書かない）
+      # 登録例（ユーザー側で Settings > Secrets and variables から登録）:
+      #   Secrets : SSH_PRIVATE_KEY, SSH_HOST_KEY_FINGERPRINT
+      #   Variables: DEPLOY_HOST, DEPLOY_USER, DEPLOY_PATH
+
+      - name: Deploy (placeholder)
+        run: |
+          echo "デプロイ手順はここに実装します（雛形）"
+          echo "例: rsync 同期 → サーバー側 composer install --no-dev"
+          echo "実サーバー情報・秘密鍵は Secrets/Variables から参照すること"
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
