@@ -10,12 +10,16 @@
 ## 1. 前提（確認済みの環境事実）
 
 - `git 2.56.1.windows.1` 利用可
-- `gh` CLI は**未インストール** → リポジトリ作成は GitHub Web UI で行う
-- ローカルにはまだ `.git` が無い（未初期化）
+- `gh` CLI **2.106.1 導入済み**（winget、2026-12-15）／`gh auth status` = `yt-Ikeda`（scopes: `repo`, `workflow`）
+  - 既存ターミナルの PATH は更新されない → `C:\Program Files\GitHub CLI\gh.exe` をフルパスで呼ぶ
+- ローカル git **初期化・初回コミット済み**（`6a4f887` 起点）
 - `.gitignore` はスケルトン由来で以下を除外済み:
   - `config/app_local.php`, `config/.env`, `logs/*`, `tmp/*`, `vendor/*`, `.phpunit.cache`, `tests.sqlite`
 
 ## 2. GitHub リポジトリ作成と push
+
+> **✅ 実施済み（2026-12-15）**: `gh repo create cakephp-blog --private --source=. --remote=origin --push` で作成・push 完了。
+> 対象: `yt-Ikeda/cakephp-blog`（**Private**）、branch `main`。以下は手順の記録。
 
 1. GitHub Web UI → **New repository**
    - 名前: 例 `cakephp-blog`
@@ -42,6 +46,10 @@
 
 ## 3. ブランチ保護ルール（テスト失敗PRのマージ禁止）
 
+> **2026-12-15 実測：無料プランの Private リポジトリでは設定不可（HTTP 403
+> "Upgrade to GitHub Pro or make this repository public to enable this feature."）。
+> 現状は**未適用**。GitHub Pro 加入、またはリポジトリを Public 化した時点で再実施する。**
+
 記事の「Require status checks to pass」に相当します。
 
 1. GitHub リポジトリ → **Settings** → 左メニュー **Branches**（または **Rules → Rulesets**）
@@ -49,10 +57,15 @@
 3. Branch name pattern: `main`
 4. 有効化する項目:
    - **Require a pull request before merging**
-   - **Require status checks to pass before merging** → 次のチェックを追加:
-     - `testsuite`（PHPUnit マトリクス）
+   - **Require status checks to pass before merging** → 次のチェックを追加
+     （**チェック実行名に完全一致で照合**されるため、マトリクス分を列挙する）:
+     - `testsuite (8.2, lowest)`
+     - `testsuite (8.4, highest)`
+     - `testsuite (8.5, highest)`
      - `Coding Standard & Static Analysis`（phpcs / phpstan）
-5. （推奨）**Do not allow bypassing the above settings**
+   > `testsuite` だけを指定すると1つも一致せず、**PR がマージできなくなる**。
+5. （推奨）**Do not allow bypassing the above settings**（API では `enforce_admins: true`）。
+   `false` の場合、**管理者自身の直接 push は status checks をバイパスできる**。
 
 これで、CI が失敗した PR はマージボタンが押せなくなります。
 
